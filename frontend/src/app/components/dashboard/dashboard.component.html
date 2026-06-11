@@ -1,0 +1,70 @@
+<div class="dashboard-container">
+
+  <!-- Hero Section -->
+  <header class="hero-section">
+    <div class="badge badge-accent animate-pulse hero-badge">Production Ready v1.0</div>
+
+    <h1 class="gradient-text hero-title">
+      Supercharge Your<br>Analytics Database Migration
+    </h1>
+
+    <p class="hero-subtitle">
+      Migrate schemas and data from MySQL or PostgreSQL to ClickHouse instantly.
+      Zero complex scripts, direct optimization, and real-time monitoring.
+    </p>
+
+    <!-- Primary CTAs -->
+    <div class="hero-cta-group">
+      <a routerLink="/wizard" class="btn btn-primary btn-lg hero-btn-primary">
+        Create New Migration
+        <span class="btn-arrow">→</span>
+      </a>
+      <a routerLink="/schema" class="btn btn-secondary btn-lg">
+        Schema Designer
+      </a>
+    </div>
+
+    <!-- Secondary links -->
+    <div class="hero-secondary-links">
+      <a routerLink="/combine" class="secondary-link">Table Combine</a>
+      <span class="link-divider">·</span>
+      <a routerLink="/unique-insert" class="secondary-link">Unique Column Insert</a>
+      <span class="link-divider">·</span>
+      <a href="https://clickhouse.com/docs" target="_blank" rel="noopener noreferrer" class="secondary-link">
+        Read Docs ↗
+      </a>
+    </div>
+  </header>
+
+  <!-- Statistics Grid -->
+  <section class="stats-section">
+    <div class="stats-grid">
+      <div *ngFor="let stat of stats" class="glass-card stat-card">
+        <div class="stat-indicator" [class]="'stat-indicator--' + stat.color"></div>
+        <div class="stat-label">{{ stat.label }}</div>
+        <div class="stat-value">{{ stat.value }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features-section">
+    <h2 class="section-title">
+      <span class="gradient-text">Optimized Architecture</span>
+    </h2>
+    <p class="section-subtitle">
+      Everything you need to move data confidently and efficiently.
+    </p>
+
+    <div class="features-grid">
+      <div *ngFor="let feat of features" class="glass-card feature-card">
+        <div class="feat-icon-wrap">
+          <span class="feat-icon">{{ feat.icon }}</span>
+        </div>
+        <h3 class="feat-title">{{ feat.title }}</h3>
+        <p class="feat-desc">{{ feat.description }}</p>
+      </div>
+    </div>
+  </section>
+
+</div>

@@ -1,0 +1,95 @@
+<!-- Ambient Background Orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- Mobile nav backdrop -->
+<div class="nav-backdrop" [class.visible]="mobileNavOpen" (click)="closeMobileNav()"></div>
+
+<div class="app-layout">
+  <!-- Top Navigation Bar -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <!-- Logo -->
+      <a routerLink="/" class="nav-logo" (click)="closeMobileNav()">
+        <span class="logo-icon">🚀</span>
+        <span class="logo-text">Migration <span class="accent-text">Suite</span></span>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <div class="nav-links">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-link">
+          Dashboard
+        </a>
+        <a routerLink="/wizard" routerLinkActive="active" class="nav-link">
+          New Migration
+        </a>
+        <a routerLink="/schema" routerLinkActive="active" class="nav-link">
+          Schema Designer
+        </a>
+        <a routerLink="/combine" routerLinkActive="active" class="nav-link">
+          Table Combine
+        </a>
+
+        <a href="https://github.com/shubhamsaini25420/Database-migration-tool"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="nav-link nav-github">
+          GitHub
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Hamburger (mobile) -->
+      <button
+        class="hamburger"
+        [class.open]="mobileNavOpen"
+        (click)="toggleMobileNav()"
+        aria-label="Toggle navigation"
+        [attr.aria-expanded]="mobileNavOpen">
+        <span class="ham-line"></span>
+        <span class="ham-line"></span>
+        <span class="ham-line"></span>
+      </button>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav" [class.open]="mobileNavOpen">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}"
+         class="mobile-nav-link" (click)="closeMobileNav()">
+        Dashboard
+      </a>
+      <a routerLink="/wizard" routerLinkActive="active"
+         class="mobile-nav-link" (click)="closeMobileNav()">
+        New Migration
+      </a>
+      <a routerLink="/schema" routerLinkActive="active"
+         class="mobile-nav-link" (click)="closeMobileNav()">
+        Schema Designer
+      </a>
+      <a routerLink="/combine" routerLinkActive="active"
+         class="mobile-nav-link" (click)="closeMobileNav()">
+        Table Combine
+      </a>
+
+      <a href="https://github.com/shubhamsaini25420/Database-migration-tool"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="mobile-nav-link mobile-nav-github"
+         (click)="closeMobileNav()">
+        GitHub ↗
+      </a>
+    </div>
+  </nav>
+
+  <!-- Router Outlet -->
+  <main class="content-area">
+    <router-outlet></router-outlet>
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <p>© 2026 Database Migration Suite · Built with Angular 17 & Spring Boot</p>
+  </footer>
+</div>

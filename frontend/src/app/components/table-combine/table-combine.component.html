@@ -1,0 +1,452 @@
+<div class="combine-container">
+
+  <!-- Step Indicator -->
+  <header class="combine-header glass-card">
+    <div class="steps-indicator">
+      <div class="step-node" [class.active]="currentStep === 1" [class.completed]="currentStep > 1">
+        <span class="step-num">1</span>
+        <span class="step-label">Connection</span>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-node" [class.active]="currentStep === 2" [class.completed]="currentStep > 2">
+        <span class="step-num">2</span>
+        <span class="step-label">Mode</span>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-node" [class.active]="currentStep === 3" [class.completed]="currentStep > 3">
+        <span class="step-num">3</span>
+        <span class="step-label">Configure</span>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-node" [class.active]="currentStep === 4" [class.completed]="statusType === 'SUCCESS'">
+        <span class="step-num">4</span>
+        <span class="step-label">Execute</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================
+       STEP 1: Connection
+       ======================== -->
+  <div *ngIf="currentStep === 1" class="step-content animate-fade-in">
+    <section class="glass-card">
+      <h2 class="panel-title"><span class="step-icon">🔗</span> Database Connection</h2>
+
+      <div class="form-group">
+        <label>Database Engine</label>
+        <select class="form-control" [(ngModel)]="connection.dbType" (change)="onDbTypeChange()">
+          <option value="POSTGRESQL">PostgreSQL</option>
+          <option value="MYSQL">MySQL</option>
+          <option value="CLICKHOUSE">ClickHouse</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="form-group">
+          <label>Host / IP</label>
+          <input type="text" class="form-control" [(ngModel)]="connection.host" placeholder="localhost">
+        </div>
+        <div class="form-group">
+          <label>Port</label>
+          <input type="number" class="form-control" [(ngModel)]="connection.port">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="form-group">
+          <label>Database</label>
+          <input type="text" class="form-control" [(ngModel)]="connection.database">
+        </div>
+        <div class="form-group" *ngIf="isPostgres()">
+          <label>Schema</label>
+          <input type="text" class="form-control" [(ngModel)]="connection.schemaName">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" class="form-control" [(ngModel)]="connection.username">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="form-control" [(ngModel)]="connection.password">
+        </div>
+      </div>
+
+      <div class="test-action-bar d-flex align-items-center justify-content-between">
+        <button class="btn btn-secondary" (click)="testConnection()" [disabled]="isTesting">
+          <span *ngIf="isTesting" class="spinner mr-1"></span>
+          {{ isTesting ? 'Connecting...' : 'Test Connection' }}
+        </button>
+        <span *ngIf="connectionTested" class="badge"
+              [class.badge-success]="connectionSuccess"
+              [class.badge-error]="!connectionSuccess">
+          {{ connectionMessage }}
+        </span>
+      </div>
+    </section>
+
+    <div class="step-nav justify-content-end mt-4">
+      <button class="btn btn-primary" (click)="nextStep()" [disabled]="!canProceedFromStep1()">
+        Continue →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================
+       STEP 2: Mode Selection
+       ======================== -->
+  <div *ngIf="currentStep === 2" class="step-content animate-fade-in">
+    <section class="glass-card">
+      <h2 class="panel-title"><span class="step-icon">🧩</span> Choose Combine Mode</h2>
+
+      <div class="mode-cards grid grid-cols-2 gap-3">
+        <button type="button" class="mode-card"
+                [class.selected]="combineMode === 'DRAG_DROP'"
+                (click)="combineMode = 'DRAG_DROP'">
+          <span class="mode-icon">🖱️</span>
+          <h3>Drag & Drop</h3>
+          <p>Visually drag 2+ tables into the combine zone. Columns are merged and data is copied automatically.</p>
+        </button>
+        <button type="button" class="mode-card"
+                [class.selected]="combineMode === 'SQL'"
+                (click)="combineMode = 'SQL'">
+          <span class="mode-icon">⌨️</span>
+          <h3>SQL Query</h3>
+          <p>Write a SELECT query (JOIN / UNION). The result becomes a new table with data inserted.</p>
+        </button>
+      </div>
+    </section>
+
+    <div class="step-nav justify-content-between mt-4">
+      <button class="btn btn-secondary" (click)="prevStep()">← Back</button>
+      <button class="btn btn-primary" (click)="nextStep()" [disabled]="!canProceedFromStep2()">
+        Continue →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================
+       STEP 3: Configure
+       ======================== -->
+  <div *ngIf="currentStep === 3" class="step-content animate-fade-in">
+    <section class="glass-card">
+      <h2 class="panel-title">
+        <span class="step-icon">{{ combineMode === 'DRAG_DROP' ? '🖱️' : '⌨️' }}</span>
+        {{ combineMode === 'DRAG_DROP' ? 'Drag & Drop Builder' : 'SQL Query Builder' }}
+      </h2>
+
+      <!-- Target Table Name -->
+      <div class="target-table-row grid grid-cols-2 gap-3 mb-4">
+        <div class="form-group">
+          <label>New Table Name</label>
+          <input type="text" class="form-control" [(ngModel)]="targetTableName" placeholder="combined_events">
+        </div>
+        <div class="form-group d-flex align-items-end gap-2">
+          <input type="checkbox" id="combineIfNotExists" [(ngModel)]="createIfNotExists">
+          <label for="combineIfNotExists" class="checkbox-label">Create only if not exists</label>
+        </div>
+      </div>
+
+      <!-- ===== DRAG & DROP MODE ===== -->
+      <div *ngIf="combineMode === 'DRAG_DROP'" class="drag-drop-layout grid grid-cols-2 gap-3">
+
+        <!-- Palette Panel -->
+        <div class="palette-panel">
+          <h3 class="sub-title mb-2">Available Tables</h3>
+          <div class="table-palette">
+            <div
+              *ngFor="let table of availableTables"
+              class="draggable-table"
+              draggable="true"
+              (dragstart)="onDragStart(table)"
+              [class.already-selected]="isTableSelected(table)">
+              <span class="drag-handle">⠿</span>
+              <span>{{ table }}</span>
+            </div>
+            <p *ngIf="availableTables.length === 0" class="empty-hint">
+              No tables found. Check your connection first.
+            </p>
+          </div>
+        </div>
+
+        <!-- Drop Panel -->
+        <div class="drop-panel">
+          <h3 class="sub-title mb-2">Selected Tables</h3>
+          <div class="drop-zone"
+               (dragover)="onDragOver($event)"
+               (drop)="onDropToSelected($event)">
+            <p *ngIf="selectedTables.length === 0" class="drop-hint">
+              Drag at least 2 tables here
+            </p>
+
+            <div *ngFor="let table of selectedTables; let i = index" class="selected-table-item">
+              <div class="selected-table-header d-flex justify-content-between align-items-center">
+                <strong>{{ table.tableName }}</strong>
+                <div class="item-actions d-flex gap-1">
+                  <button type="button" class="btn btn-secondary btn-sm"
+                          (click)="moveSelectedTable(i, -1)"
+                          [disabled]="i === 0">↑</button>
+                  <button type="button" class="btn btn-secondary btn-sm"
+                          (click)="moveSelectedTable(i, 1)"
+                          [disabled]="i === selectedTables.length - 1">↓</button>
+                  <button type="button" class="btn btn-danger btn-sm"
+                          (click)="removeSelectedTable(i)">✕</button>
+                </div>
+              </div>
+
+              <div *ngIf="table.loaded" class="column-picker mt-2">
+                <div class="column-picker-actions d-flex gap-2 mb-2 align-items-center">
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="selectAllColumns(table)">All</button>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="deselectAllColumns(table)">None</button>
+                  <span class="field-hint">{{ getSelectedColumnNames(table).length }} / {{ table.columnSelections.length }} selected</span>
+                </div>
+                <div class="column-tags d-flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    *ngFor="let col of table.columnSelections"
+                    class="column-chip"
+                    [class.selected]="col.selected"
+                    [class.deselected]="!col.selected"
+                    (click)="toggleColumn(table, col)">
+                    {{ col.columnName }}
+                  </button>
+                </div>
+              </div>
+
+              <span *ngIf="!table.loaded" class="loading-hint field-hint">Loading columns…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strategy + Join Keys (Drag & Drop) -->
+      <div *ngIf="combineMode === 'DRAG_DROP'" class="strategy-panel mt-4">
+        <div class="form-group">
+          <label>Combine Strategy</label>
+          <select class="form-control" [(ngModel)]="strategy" (change)="refreshMergedColumns()">
+            <option value="UNION_ALL">UNION ALL (stack all rows)</option>
+            <option value="UNION">UNION (distinct rows only)</option>
+            <option value="INNER_JOIN">INNER JOIN</option>
+            <option value="LEFT_JOIN">LEFT JOIN</option>
+          </select>
+        </div>
+
+        <div *ngIf="isJoinStrategy()" class="join-keys-editor mt-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h4 class="sub-title">Join Keys</h4>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="addJoinKey()">+ Add Join</button>
+          </div>
+
+          <div *ngFor="let join of joinKeys; let i = index" class="join-row grid grid-cols-4 gap-2 mb-2">
+            <select class="form-control" [(ngModel)]="join.leftTable">
+              <option *ngFor="let t of selectedTables" [value]="t.tableName">{{ t.tableName }}</option>
+            </select>
+            <select class="form-control" [(ngModel)]="join.leftColumn">
+              <option *ngFor="let c of getColumnsForTable(join.leftTable)" [value]="c">{{ c }}</option>
+            </select>
+            <select class="form-control" [(ngModel)]="join.rightTable">
+              <option *ngFor="let t of selectedTables" [value]="t.tableName">{{ t.tableName }}</option>
+            </select>
+            <div class="d-flex gap-1">
+              <select class="form-control" [(ngModel)]="join.rightColumn">
+                <option *ngFor="let c of getColumnsForTable(join.rightTable)" [value]="c">{{ c }}</option>
+              </select>
+              <button type="button" class="btn btn-danger btn-sm" (click)="removeJoinKey(i)">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="mergedColumns.length > 0" class="merged-columns mt-4">
+          <h4 class="sub-title mb-1">Final Columns ({{ mergedColumns.length }})</h4>
+          <small class="field-hint mb-2 d-block">
+            Duplicate names are prefixed with the table name. Click column chips above to add/remove.
+          </small>
+          <div class="merged-column-list">
+            <div *ngFor="let col of mergedColumns" class="merged-column-item">
+              <span class="merged-name">{{ col.columnName }}</span>
+              <span class="merged-meta" *ngIf="col.sourceTable && col.sourceColumn">
+                ← {{ col.sourceTable }}.{{ col.sourceColumn }}
+              </span>
+              <span class="merged-type">{{ col.dataType }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SQL MODE ===== -->
+      <div *ngIf="combineMode === 'SQL'" class="sql-panel">
+        <div class="validation-hint">
+          UNION queries require the same column count and compatible types.
+          Use the Visual Builder to set output aliases and CAST types automatically.
+        </div>
+
+        <div class="sql-mode-tabs">
+          <button type="button" class="sql-mode-tab"
+                  [class.active]="sqlInputMode === 'VISUAL'"
+                  (click)="sqlInputMode = 'VISUAL'">
+            Visual Builder
+          </button>
+          <button type="button" class="sql-mode-tab"
+                  [class.active]="sqlInputMode === 'RAW'"
+                  (click)="sqlInputMode = 'RAW'">
+            Raw SQL
+          </button>
+        </div>
+
+        <!-- Visual Builder -->
+        <div *ngIf="sqlInputMode === 'VISUAL'">
+          <div class="form-group">
+            <label>Strategy</label>
+            <select class="form-control" [(ngModel)]="sqlBuilderStrategy">
+              <option value="UNION_ALL">UNION ALL</option>
+              <option value="UNION">UNION</option>
+              <option value="INNER_JOIN">INNER JOIN</option>
+              <option value="LEFT_JOIN">LEFT JOIN</option>
+            </select>
+          </div>
+
+          <div class="d-flex gap-2 mb-3">
+            <select class="form-control" [(ngModel)]="newBuilderTableName">
+              <option value="">Select table to add…</option>
+              <option *ngFor="let t of availableTables" [value]="t">{{ t }}</option>
+            </select>
+            <button type="button" class="btn btn-secondary"
+                    (click)="addBuilderTable()"
+                    [disabled]="!newBuilderTableName">
+              + Add
+            </button>
+            <button type="button" class="btn btn-secondary"
+                    (click)="alignBuilderAliases()"
+                    [disabled]="builderTables.length < 2">
+              Align Aliases
+            </button>
+          </div>
+
+          <div *ngFor="let table of builderTables; let ti = index" class="builder-table-block">
+            <div class="builder-table-title d-flex justify-content-between align-items-center mb-2">
+              <strong>{{ table.tableName }}</strong>
+              <button type="button" class="btn btn-danger btn-sm" (click)="removeBuilderTable(ti)">Remove</button>
+            </div>
+
+            <div *ngIf="!table.loaded" class="field-hint">Loading columns…</div>
+
+            <div *ngIf="table.loaded">
+              <div class="builder-header-row builder-column-row mb-2">
+                <span>Use</span>
+                <span>Column</span>
+                <span>Output Alias</span>
+                <span>CAST Type</span>
+              </div>
+              <div *ngFor="let col of table.columns" class="builder-column-row">
+                <input type="checkbox" [(ngModel)]="col.selected">
+                <span class="builder-col-name">{{ col.columnName }}</span>
+                <input type="text" class="form-control" [(ngModel)]="col.outputAlias" placeholder="alias">
+                <select class="form-control" [(ngModel)]="col.castType">
+                  <option *ngFor="let ct of castTypeOptions" [value]="ct">{{ ct || 'No cast' }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-secondary"
+                    (click)="generateSqlFromBuilder()"
+                    [disabled]="isBuildingSql || builderTables.length < 2">
+              <span *ngIf="isBuildingSql" class="spinner mr-1"></span>
+              {{ isBuildingSql ? 'Building...' : 'Generate SQL' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- SQL Textarea -->
+        <div class="form-group mt-3">
+          <label>{{ sqlInputMode === 'VISUAL' ? 'Generated / Editable SQL' : 'SELECT Query' }}</label>
+          <textarea
+            class="form-control sql-editor"
+            rows="10"
+            [(ngModel)]="sqlQuery"
+            placeholder="SELECT CAST(id AS String) AS value FROM table1&#10;UNION ALL&#10;SELECT CAST(name AS String) AS value FROM table2"></textarea>
+          <small class="field-hint">Only SELECT queries allowed. For UNION, align column types using CAST.</small>
+        </div>
+      </div>
+
+    </section>
+
+    <div class="step-nav justify-content-between mt-4">
+      <button class="btn btn-secondary" (click)="prevStep()">← Back</button>
+      <button class="btn btn-primary" (click)="nextStep()" [disabled]="!canProceedFromStep3()">
+        Preview & Execute →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================
+       STEP 4: Preview & Execute
+       ======================== -->
+  <div *ngIf="currentStep === 4" class="step-content animate-fade-in">
+    <section class="glass-card">
+      <h2 class="panel-title"><span class="step-icon">🚀</span> Preview & Execute</h2>
+
+      <!-- Summary -->
+      <div class="summary-box mb-4">
+        <p><strong>Mode:</strong> {{ combineMode === 'DRAG_DROP' ? 'Drag & Drop' : 'SQL Query' }}</p>
+        <p><strong>Target Table:</strong> {{ targetTableName }}</p>
+        <p *ngIf="combineMode === 'DRAG_DROP'"><strong>Strategy:</strong> {{ strategy }}</p>
+        <p *ngIf="combineMode === 'DRAG_DROP'"><strong>Source Tables:</strong> {{ selectedTables.length }}</p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons d-flex gap-2 mb-4">
+        <button class="btn btn-secondary" (click)="previewCombine()" [disabled]="isPreviewing || isExecuting">
+          <span *ngIf="isPreviewing" class="spinner mr-1"></span>
+          {{ isPreviewing ? 'Generating...' : 'Refresh Preview' }}
+        </button>
+        <button class="btn btn-primary" (click)="executeCombine()" [disabled]="isExecuting">
+          <span *ngIf="isExecuting" class="spinner mr-1"></span>
+          {{ isExecuting ? 'Executing...' : 'Create Table & Insert Data' }}
+        </button>
+      </div>
+
+      <!-- Status -->
+      <div *ngIf="statusMessage" class="status-banner mb-4"
+           [class.success]="statusType === 'SUCCESS'"
+           [class.error]="statusType === 'ERROR'">
+        {{ statusMessage }}
+      </div>
+
+      <!-- Output Columns -->
+      <div *ngIf="preview?.columns?.length" class="mb-4">
+        <h4 class="sub-title mb-2">Output Columns</h4>
+        <div class="column-tags d-flex flex-wrap gap-2">
+          <span *ngFor="let col of preview?.columns" class="badge badge-muted">
+            {{ col.columnName }} <em>({{ col.dataType }})</em>
+          </span>
+        </div>
+      </div>
+
+      <!-- DDL Preview -->
+      <div *ngIf="preview?.ddl" class="ddl-preview mb-3">
+        <h4 class="sub-title mb-2">CREATE TABLE DDL</h4>
+        <pre class="ddl-code">{{ preview?.ddl }}</pre>
+      </div>
+
+      <div *ngIf="preview?.sourceQuery" class="ddl-preview mb-3">
+        <h4 class="sub-title mb-2">Source Query</h4>
+        <pre class="ddl-code">{{ preview?.sourceQuery }}</pre>
+      </div>
+
+      <div *ngIf="preview?.insertQuery" class="ddl-preview">
+        <h4 class="sub-title mb-2">Insert Query</h4>
+        <pre class="ddl-code">{{ preview?.insertQuery }}</pre>
+      </div>
+    </section>
+
+    <div class="step-nav justify-content-between mt-4">
+      <button class="btn btn-secondary" (click)="prevStep()">← Back</button>
+      <button class="btn btn-secondary" (click)="resetWizard()">Start Over</button>
+    </div>
+  </div>
+
+</div>

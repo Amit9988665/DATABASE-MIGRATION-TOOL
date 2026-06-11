@@ -1,0 +1,313 @@
+<div class="ui-page">
+
+  <!-- Page Header -->
+  <header class="ui-header glass-card">
+    <div class="ui-header-left">
+      <a routerLink="/" class="back-link">← Dashboard</a>
+      <div>
+        <h1 class="ui-title">Unique Column Insert</h1>
+        <p class="ui-subtitle">Select columns that define uniqueness — only rows not already in the destination are inserted.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="ui-body">
+
+    <!-- ════════════════════════════════════
+         LEFT PANEL — Connections + Table
+         ════════════════════════════════════ -->
+    <aside class="left-panel d-flex flex-column gap-3">
+
+      <!-- Source Connection -->
+      <section class="glass-card panel-card">
+        <h2 class="panel-title"><span class="panel-icon">📂</span> Source Database</h2>
+
+        <div class="form-group">
+          <label>Engine</label>
+          <select class="form-control" [(ngModel)]="sourceDb.dbType" (change)="onSourceTypeChange()">
+            <option value="POSTGRESQL">PostgreSQL</option>
+            <option value="MYSQL">MySQL</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="form-group">
+            <label>Host</label>
+            <input class="form-control" [(ngModel)]="sourceDb.host" placeholder="localhost">
+          </div>
+          <div class="form-group">
+            <label>Port</label>
+            <input type="number" class="form-control" [(ngModel)]="sourceDb.port">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Database</label>
+          <input class="form-control" [(ngModel)]="sourceDb.database" placeholder="mydb">
+        </div>
+
+        <div *ngIf="sourceDb.dbType === 'POSTGRESQL'" class="form-group">
+          <label>Schema</label>
+          <select *ngIf="schemas.length > 0" class="form-control" [(ngModel)]="sourceDb.schemaName" (change)="loadTables()">
+            <option *ngFor="let s of schemas" [value]="s">{{ s }}</option>
+          </select>
+          <input *ngIf="schemas.length === 0" class="form-control" [(ngModel)]="sourceDb.schemaName" placeholder="public">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="form-group">
+            <label>Username</label>
+            <input class="form-control" [(ngModel)]="sourceDb.username">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" class="form-control" [(ngModel)]="sourceDb.password" placeholder="••••••••">
+          </div>
+        </div>
+
+        <div class="conn-action-row">
+          <button class="btn btn-secondary btn-sm" (click)="testSource()" [disabled]="isTestingSrc">
+            <span *ngIf="isTestingSrc" class="spinner-xs mr-1"></span>
+            {{ isTestingSrc ? 'Testing…' : 'Test Connection' }}
+          </button>
+          <span *ngIf="srcMsg" class="conn-msg" [class.ok]="srcOk" [class.fail]="!srcOk">{{ srcMsg }}</span>
+        </div>
+      </section>
+
+      <!-- Destination Connection -->
+      <section class="glass-card panel-card">
+        <h2 class="panel-title"><span class="panel-icon">⚡</span> Destination (ClickHouse)</h2>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="form-group">
+            <label>Host</label>
+            <input class="form-control" [(ngModel)]="destDb.host" placeholder="localhost">
+          </div>
+          <div class="form-group">
+            <label>Port</label>
+            <input type="number" class="form-control" [(ngModel)]="destDb.port">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Database</label>
+          <input class="form-control" [(ngModel)]="destDb.database" placeholder="analytics">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="form-group">
+            <label>Username</label>
+            <input class="form-control" [(ngModel)]="destDb.username">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" class="form-control" [(ngModel)]="destDb.password" placeholder="••••••••">
+          </div>
+        </div>
+
+        <div class="conn-action-row">
+          <button class="btn btn-secondary btn-sm" (click)="testDest()" [disabled]="isTestingDst">
+            <span *ngIf="isTestingDst" class="spinner-xs mr-1"></span>
+            {{ isTestingDst ? 'Testing…' : 'Test Connection' }}
+          </button>
+          <span *ngIf="dstMsg" class="conn-msg" [class.ok]="dstOk" [class.fail]="!dstOk">{{ dstMsg }}</span>
+        </div>
+      </section>
+
+      <!-- Table Selector -->
+      <section class="glass-card panel-card flex-1">
+        <h2 class="panel-title"><span class="panel-icon">🗂️</span> Select Table</h2>
+
+        <div *ngIf="!srcOk" class="empty-hint">Connect source database to see tables.</div>
+
+        <ng-container *ngIf="srcOk">
+          <div class="form-group">
+            <input class="form-control" [(ngModel)]="tableSearch" placeholder="Search tables…">
+          </div>
+
+          <div *ngIf="loadingTables" class="loading-state">
+            <span class="spinner-xs"></span> Loading tables…
+          </div>
+
+          <div *ngIf="!loadingTables" class="table-scroll">
+            <div *ngFor="let t of filteredTables"
+                 class="table-row"
+                 [class.selected]="selectedTable === t"
+                 (click)="selectTable(t)">
+              <span class="table-row-icon">▶</span>
+              <span class="table-row-name">{{ t }}</span>
+            </div>
+            <div *ngIf="filteredTables.length === 0" class="empty-hint">No tables found.</div>
+          </div>
+        </ng-container>
+      </section>
+
+    </aside>
+
+    <!-- ════════════════════════════════════
+         CENTER PANEL — Column Selection
+         ════════════════════════════════════ -->
+    <main class="center-panel d-flex flex-column gap-3">
+
+      <section class="glass-card panel-card flex-1">
+        <div class="col-panel-head">
+          <div>
+            <h2 class="panel-title"><span class="panel-icon">🔑</span>
+              Column Uniqueness Key
+              <span *ngIf="selectedTable" class="table-chip">{{ selectedTable }}</span>
+            </h2>
+            <p class="panel-hint">Checked columns define uniqueness — rows already existing in destination (with same values in these columns) will be skipped.</p>
+          </div>
+          <div *ngIf="columns.length > 0" class="col-select-all-wrap">
+            <label class="all-label">
+              <input type="checkbox" [checked]="allColsSelected" (change)="toggleAllCols($any($event.target).checked)">
+              All
+            </label>
+          </div>
+        </div>
+
+        <div *ngIf="!selectedTable" class="empty-state-center">
+          <div class="empty-icon">🔍</div>
+          <p>Select a table from the left panel to view its columns.</p>
+        </div>
+
+        <div *ngIf="selectedTable && loadingCols" class="loading-state">
+          <span class="spinner-xs"></span> Loading columns…
+        </div>
+
+        <div *ngIf="selectedTable && !loadingCols && columns.length > 0" class="col-grid">
+          <div *ngFor="let col of columns"
+               class="col-card"
+               [class.col-card--selected]="colSelected[col.columnName]"
+               (click)="colSelected[col.columnName] = !colSelected[col.columnName]">
+
+            <div class="col-card-left">
+              <input type="checkbox" [(ngModel)]="colSelected[col.columnName]"
+                     (click)="$event.stopPropagation()">
+              <div class="col-info">
+                <span class="col-name">{{ col.columnName }}</span>
+                <div class="col-badges">
+                  <span *ngIf="col.primaryKey" class="badge-pk">PK</span>
+                  <span *ngIf="!col.nullable" class="badge-nn">NOT NULL</span>
+                </div>
+              </div>
+            </div>
+
+            <span class="type-tag" [ngClass]="getTypeClass(col.postgresType)">
+              {{ col.postgresType }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Selected summary -->
+        <div *ngIf="columns.length > 0" class="col-summary">
+          <span class="col-summary-text">
+            <strong>{{ selectedColumnNames.length }}</strong> of {{ columns.length }} columns selected as uniqueness key
+          </span>
+          <div class="selected-chips">
+            <span *ngFor="let c of selectedColumnNames" class="chip">{{ c }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Preview + Execute -->
+      <section class="glass-card panel-card">
+        <h2 class="panel-title"><span class="panel-icon">🚀</span> Preview & Execute</h2>
+
+        <div class="action-row">
+          <button class="btn btn-secondary"
+                  (click)="runPreview()"
+                  [disabled]="!canPreview() || isPreviewing">
+            <span *ngIf="isPreviewing" class="spinner-xs mr-1"></span>
+            {{ isPreviewing ? 'Analyzing…' : '🔍 Preview' }}
+          </button>
+
+          <button class="btn btn-accent btn-glowing"
+                  (click)="execute()"
+                  [disabled]="!canPreview() || isExecuting">
+            <span *ngIf="isExecuting" class="spinner-xs mr-1"></span>
+            {{ isExecuting ? 'Inserting…' : '⚡ Execute Unique Insert' }}
+          </button>
+        </div>
+
+        <p *ngIf="previewError" class="error-msg">{{ previewError }}</p>
+
+        <!-- Preview stats -->
+        <div *ngIf="preview" class="preview-stats animate-fade-in">
+          <div class="stat-box stat-source">
+            <span class="stat-num">{{ preview.sourceRowCount | number }}</span>
+            <span class="stat-lbl">Source Rows</span>
+          </div>
+          <div class="stat-arrow">→</div>
+          <div class="stat-box stat-exist">
+            <span class="stat-num">{{ preview.existingCombinations | number }}</span>
+            <span class="stat-lbl">Already Exist</span>
+          </div>
+          <div class="stat-arrow">→</div>
+          <div class="stat-box stat-new">
+            <span class="stat-num">{{ preview.estimatedNewRows | number }}</span>
+            <span class="stat-lbl">Will Be Inserted</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ════════════════════════════════════
+         RIGHT PANEL — Results
+         ════════════════════════════════════ -->
+    <aside class="right-panel d-flex flex-column gap-3">
+
+      <!-- Result metrics -->
+      <section *ngIf="result" class="glass-card panel-card result-card animate-fade-in">
+        <h2 class="panel-title"><span class="panel-icon">✅</span> Result</h2>
+
+        <div class="result-metrics">
+          <div class="result-metric inserted">
+            <span class="rm-num">{{ result.insertedRows | number }}</span>
+            <span class="rm-lbl">Rows Inserted</span>
+          </div>
+          <div class="result-metric skipped">
+            <span class="rm-num">{{ result.skippedRows | number }}</span>
+            <span class="rm-lbl">Rows Skipped</span>
+          </div>
+          <div class="result-metric total">
+            <span class="rm-num">{{ result.totalSourceRows | number }}</span>
+            <span class="rm-lbl">Total Source</span>
+          </div>
+          <div class="result-metric duration">
+            <span class="rm-num">{{ (result.durationMs / 1000).toFixed(2) }}s</span>
+            <span class="rm-lbl">Duration</span>
+          </div>
+        </div>
+
+        <div class="result-bar-wrap">
+          <div class="result-bar">
+            <div class="result-bar-fill inserted-fill"
+                 [style.width.%]="result.totalSourceRows > 0 ? (result.insertedRows / result.totalSourceRows * 100) : 0">
+            </div>
+          </div>
+          <div class="result-bar-legend">
+            <span class="legend-dot inserted-dot"></span> Inserted
+            <span class="legend-dot skipped-dot ml-2"></span> Skipped
+          </div>
+        </div>
+      </section>
+
+      <!-- Console log -->
+      <section class="glass-card panel-card flex-1">
+        <h2 class="panel-title d-flex align-items-center justify-content-between">
+          <span><span class="panel-icon">🖥️</span> Console</span>
+          <span class="terminal-dot" [class.running]="isExecuting"></span>
+        </h2>
+        <div class="console-body">
+          <div *ngIf="logs.length === 0" class="console-empty">Waiting for execution…</div>
+          <div *ngFor="let log of logs" class="console-line">{{ log }}</div>
+          <div *ngIf="isExecuting" class="console-line cursor-blink">Processing batches…</div>
+        </div>
+      </section>
+
+    </aside>
+
+  </div>
+</div>

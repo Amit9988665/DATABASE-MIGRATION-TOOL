@@ -1,0 +1,363 @@
+/* =========================================
+   TABLE COMBINE LAYOUT
+   ========================================= */
+.combine-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 3.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.combine-header {
+  padding: 1.35rem 2.5rem;
+}
+
+/* =========================================
+   MODE CARDS (Step 2)
+   ========================================= */
+.mode-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.75rem 1.5rem;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  transition: var(--transition-smooth);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.mode-card:hover {
+  border-color: hsl(var(--primary));
+  background: var(--primary-glow);
+  transform: translateY(-2px);
+}
+
+.mode-card.selected {
+  border-color: hsl(var(--primary));
+  background: var(--primary-glow);
+  box-shadow: 0 0 14px var(--primary-glow);
+}
+
+.mode-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.mode-card h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: hsl(var(--text-primary));
+  margin: 0;
+}
+
+.mode-card p {
+  font-size: 0.85rem;
+  color: hsl(var(--text-secondary));
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* =========================================
+   TARGET TABLE ROW (Step 3)
+   ========================================= */
+.target-table-row {
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* =========================================
+   DRAG & DROP BUILDER
+   ========================================= */
+.table-palette,
+.drop-zone {
+  min-height: 200px;
+  border: 1.5px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.85rem;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.drop-zone {
+  border-color: hsla(186, 100%, 48%, 0.3);
+  background: hsla(186, 100%, 48%, 0.03);
+}
+
+.draggable-table {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.5rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color);
+  cursor: grab;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: var(--transition-fast);
+  user-select: none;
+}
+
+.draggable-table:hover {
+  border-color: hsl(var(--primary));
+  transform: translateX(3px);
+}
+
+.draggable-table.already-selected {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.drag-handle {
+  color: hsl(var(--text-muted));
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.drop-hint,
+.empty-hint {
+  color: hsl(var(--text-muted));
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 2rem 0;
+}
+
+.selected-table-item {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem;
+  margin-bottom: 0.6rem;
+}
+
+.selected-table-header strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.column-picker-actions {
+  flex-wrap: wrap;
+}
+
+.column-tags {
+  max-height: 130px;
+  overflow-y: auto;
+}
+
+.column-chip {
+  border: 1px solid var(--border-color);
+  border-radius: 9999px;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.75rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  background: rgba(255, 255, 255, 0.05);
+  color: hsl(var(--text-primary));
+}
+
+.column-chip.selected {
+  border-color: hsl(var(--primary));
+  background: var(--primary-glow);
+  color: hsl(var(--text-primary));
+}
+
+.column-chip.deselected {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+
+/* =========================================
+   MERGED COLUMNS
+   ========================================= */
+.merged-column-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.merged-column-item {
+  display: grid;
+  grid-template-columns: 1.4fr 1.8fr 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 0.82rem;
+}
+
+.merged-name {
+  font-weight: 600;
+  color: hsl(var(--text-primary));
+}
+
+.merged-meta {
+  color: hsl(var(--text-muted));
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merged-type {
+  color: hsl(var(--secondary));
+  text-align: right;
+  font-size: 0.75rem;
+  font-family: 'Consolas', monospace;
+}
+
+/* =========================================
+   SQL BUILDER
+   ========================================= */
+.validation-hint {
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--warning-glow);
+  border: 1px solid hsla(38, 92%, 50%, 0.3);
+  color: hsl(var(--warning));
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+}
+
+.sql-mode-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.75rem;
+}
+
+.sql-mode-tab {
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.03);
+  color: hsl(var(--text-secondary));
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: var(--transition-fast);
+}
+
+.sql-mode-tab.active {
+  border-color: hsl(var(--primary));
+  background: var(--primary-glow);
+  color: hsl(var(--text-primary));
+}
+
+.sql-editor {
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 0.875rem;
+  min-height: 200px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+/* Builder Table Block */
+.builder-table-block {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.builder-table-title strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.builder-column-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.builder-header-row {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: hsl(var(--text-muted));
+  font-weight: 700;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 0.5rem;
+}
+
+.builder-col-name {
+  font-size: 0.85rem;
+  color: hsl(var(--text-secondary));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Join row */
+.join-row {
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+@media (max-width: 992px) {
+  .combine-header {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .join-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .combine-container {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+
+  .drag-drop-layout,
+  .mode-cards {
+    grid-template-columns: 1fr !important;
+  }
+
+  .target-table-row {
+    grid-template-columns: 1fr;
+  }
+
+  .builder-column-row {
+    grid-template-columns: 28px 1fr;
+    gap: 0.35rem;
+  }
+
+  .builder-column-row > :nth-child(n+3) {
+    grid-column: 2;
+  }
+
+  .merged-column-item {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .merged-meta {
+    display: none;
+  }
+
+  .join-row {
+    grid-template-columns: 1fr !important;
+  }
+}

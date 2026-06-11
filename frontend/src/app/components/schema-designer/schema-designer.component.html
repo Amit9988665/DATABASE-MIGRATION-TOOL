@@ -1,0 +1,351 @@
+<div class="designer-container">
+
+  <!-- Step Indicator -->
+  <header class="designer-header glass-card">
+    <div class="steps-indicator">
+      <div class="step-node" [class.active]="currentStep === 1" [class.completed]="currentStep > 1">
+        <span class="step-num">1</span>
+        <span class="step-label">Test Connection</span>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-node" [class.active]="currentStep === 2" [class.completed]="currentStep > 2">
+        <span class="step-num">2</span>
+        <span class="step-label">Choose Action</span>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-node" [class.active]="currentStep === 3" [class.completed]="statusType === 'SUCCESS'">
+        <span class="step-num">3</span>
+        <span class="step-label">Create Schema</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================
+       STEP 1: Connection
+       ======================== -->
+  <div *ngIf="currentStep === 1" class="step-content animate-fade-in">
+    <section class="glass-card">
+      <h2 class="panel-title">
+        <span class="step-icon">🗄️</span> Database Connection
+      </h2>
+
+      <div class="form-group">
+        <label>Database Engine</label>
+        <select class="form-control" [(ngModel)]="connection.dbType" (change)="onDbTypeChange()">
+          <option value="POSTGRESQL">PostgreSQL</option>
+          <option value="MYSQL">MySQL</option>
+          <option value="CLICKHOUSE">ClickHouse</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="form-group">
+          <label>Host / IP Address</label>
+          <input type="text" class="form-control" [(ngModel)]="connection.host" placeholder="localhost">
+        </div>
+        <div class="form-group">
+          <label>Port</label>
+          <input type="number" class="form-control" [(ngModel)]="connection.port">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="form-group">
+          <label>Target Database</label>
+          <input type="text" class="form-control" [(ngModel)]="connection.database" placeholder="default">
+        </div>
+        <div class="form-group" *ngIf="isPostgres()">
+          <label>Schema (PostgreSQL)</label>
+          <input type="text" class="form-control" [(ngModel)]="connection.schemaName" placeholder="public">
+        </div>
+      </div>
+
+      <small class="field-hint mb-3 d-block">
+        Connect to an existing database. You can create a new database or schema in Step 2.
+      </small>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" class="form-control" [(ngModel)]="connection.username">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="form-control" [(ngModel)]="connection.password" placeholder="••••••••">
+        </div>
+      </div>
+
+      <div class="test-action-bar d-flex align-items-center justify-content-between">
+        <button class="btn btn-secondary" (click)="testConnection()" [disabled]="isTesting">
+          <span *ngIf="isTesting" class="spinner mr-1"></span>
+          {{ isTesting ? 'Connecting...' : 'Test Connection' }}
+        </button>
+        <span *ngIf="connectionTested" class="badge"
+              [class.badge-success]="connectionSuccess"
+              [class.badge-error]="!connectionSuccess">
+          {{ connectionMessage }}
+        </span>
+      </div>
+    </section>
+
+    <div class="step-nav justify-content-end mt-4">
+      <button class="btn btn-primary" (click)="nextStep()" [disabled]="!canProceedFromStep1()">
+        Continue to Schema Design →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================
+       STEP 2: Choose Action
+       ======================== -->
+  <div *ngIf="currentStep === 2" class="step-content animate-fade-in">
+    <section class="glass-card">
+      <h2 class="panel-title">
+        <span class="step-icon">⚙️</span> What would you like to create?
+      </h2>
+
+      <!-- Action Cards -->
+      <div class="action-cards grid gap-3 mb-4"
+           [class.grid-cols-4]="isPostgres()"
+           [class.grid-cols-3]="!isPostgres()">
+        <button type="button" class="action-card"
+                [class.selected]="selectedAction === 'DATABASE'"
+                (click)="selectedAction = 'DATABASE'">
+          <span class="action-icon">📁</span>
+          <h3>Database Only</h3>
+          <p>Create a new database. Tables are optional.</p>
+        </button>
+
+        <button *ngIf="isPostgres()" type="button" class="action-card"
+                [class.selected]="selectedAction === 'SCHEMA'"
+                (click)="selectedAction = 'SCHEMA'">
+          <span class="action-icon">🗂️</span>
+          <h3>Schema Only</h3>
+          <p>Create a PostgreSQL schema inside the connected database.</p>
+        </button>
+
+        <button type="button" class="action-card"
+                [class.selected]="selectedAction === 'TABLE'"
+                (click)="selectedAction = 'TABLE'">
+          <span class="action-icon">📋</span>
+          <h3>New Table</h3>
+          <p>Define columns and create a new table.</p>
+        </button>
+
+        <button type="button" class="action-card"
+                [class.selected]="selectedAction === 'COLUMN'"
+                (click)="selectedAction = 'COLUMN'">
+          <span class="action-icon">➕</span>
+          <h3>Add Column</h3>
+          <p>Add a column to an existing table.</p>
+        </button>
+      </div>
+
+      <!-- Action Form: DATABASE -->
+      <div *ngIf="selectedAction === 'DATABASE'" class="action-form">
+        <div class="form-group">
+          <label>New Database Name</label>
+          <input type="text" class="form-control" [(ngModel)]="newDatabaseName" placeholder="analytics_db">
+        </div>
+        <div class="form-group d-flex align-items-center gap-2">
+          <input type="checkbox" id="createDbIfNotExists" [(ngModel)]="createDatabaseIfNotExists">
+          <label for="createDbIfNotExists" class="checkbox-label">Create only if not exists</label>
+        </div>
+      </div>
+
+      <!-- Action Form: SCHEMA (PostgreSQL) -->
+      <div *ngIf="selectedAction === 'SCHEMA'" class="action-form">
+        <div class="form-group">
+          <label>New Schema Name</label>
+          <input type="text" class="form-control" [(ngModel)]="newSchemaName" placeholder="analytics">
+        </div>
+        <div class="form-group d-flex align-items-center gap-2">
+          <input type="checkbox" id="createSchemaIfNotExists" [(ngModel)]="createSchemaIfNotExists">
+          <label for="createSchemaIfNotExists" class="checkbox-label">Create only if not exists</label>
+        </div>
+      </div>
+
+      <!-- Action Form: TABLE -->
+      <div *ngIf="selectedAction === 'TABLE'" class="action-form">
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="form-group">
+            <label>Database</label>
+            <select class="form-control" [(ngModel)]="connection.database" (change)="onDatabaseChange()">
+              <option *ngFor="let db of databases" [value]="db">{{ db }}</option>
+              <option [value]="connection.database">{{ connection.database }}</option>
+            </select>
+          </div>
+          <div class="form-group" *ngIf="isPostgres()">
+            <label>Schema</label>
+            <select class="form-control" [(ngModel)]="connection.schemaName" (change)="onSchemaChange()">
+              <option *ngFor="let s of schemas" [value]="s">{{ s }}</option>
+              <option [value]="connection.schemaName">{{ connection.schemaName }}</option>
+            </select>
+          </div>
+          <div class="form-group" [class.col-span-2]="!isPostgres()">
+            <label>Table Name</label>
+            <input type="text" class="form-control" [(ngModel)]="tableName" placeholder="events">
+          </div>
+        </div>
+
+        <div class="form-group d-flex align-items-center gap-2 mb-3">
+          <input type="checkbox" id="createTableIfNotExists" [(ngModel)]="createTableIfNotExists">
+          <label for="createTableIfNotExists" class="checkbox-label">Create only if not exists</label>
+        </div>
+
+        <!-- Columns Editor -->
+        <div class="columns-editor">
+          <div class="columns-header d-flex justify-content-between align-items-center mb-2">
+            <h3 class="sub-title">Columns</h3>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="addTableColumn()">+ Add Column</button>
+          </div>
+
+          <div class="column-row header-row d-flex gap-2 mb-2">
+            <span class="col-name">Name</span>
+            <span class="col-type">Type</span>
+            <span class="col-null">Nullable</span>
+            <span class="col-action"></span>
+          </div>
+
+          <div *ngFor="let col of tableColumns; let i = index" class="column-row d-flex gap-2 mb-2">
+            <input type="text" class="form-control col-name" [(ngModel)]="col.columnName" placeholder="column_name">
+            <select class="form-control col-type" [(ngModel)]="col.dataType">
+              <option *ngFor="let type of columnTypes" [value]="type">{{ type }}</option>
+            </select>
+            <div class="col-null d-flex align-items-center justify-content-center">
+              <input type="checkbox" [(ngModel)]="col.nullable">
+            </div>
+            <button type="button" class="btn btn-danger btn-sm col-action"
+                    (click)="removeTableColumn(i)"
+                    [disabled]="tableColumns.length === 1">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Form: COLUMN -->
+      <div *ngIf="selectedAction === 'COLUMN'" class="action-form">
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="form-group">
+            <label>Database</label>
+            <select class="form-control" [(ngModel)]="connection.database" (change)="onDatabaseChange()">
+              <option *ngFor="let db of databases" [value]="db">{{ db }}</option>
+            </select>
+          </div>
+          <div class="form-group" *ngIf="isPostgres()">
+            <label>Schema</label>
+            <select class="form-control" [(ngModel)]="connection.schemaName" (change)="onSchemaChange()">
+              <option *ngFor="let s of schemas" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+          <div class="form-group" [class.col-span-2]="!isPostgres()">
+            <label>Table</label>
+            <select class="form-control" [(ngModel)]="selectedTableForColumn" (change)="loadExistingColumns()">
+              <option value="">Select table…</option>
+              <option *ngFor="let tbl of tables" [value]="tbl">{{ tbl }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div *ngIf="existingColumns.length > 0" class="existing-columns mb-3">
+          <h4 class="sub-title mb-2">Existing Columns</h4>
+          <div class="column-tags d-flex flex-wrap gap-2">
+            <span *ngFor="let col of existingColumns" class="badge badge-muted">
+              {{ col.columnName }} <em>({{ col.dataType }})</em>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="form-group">
+            <label>New Column Name</label>
+            <input type="text" class="form-control" [(ngModel)]="newColumn.columnName" placeholder="status">
+          </div>
+          <div class="form-group">
+            <label>Data Type</label>
+            <select class="form-control" [(ngModel)]="newColumn.dataType">
+              <option *ngFor="let type of columnTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+          <div class="form-group d-flex align-items-end gap-2">
+            <input type="checkbox" id="colNullable" [(ngModel)]="newColumn.nullable">
+            <label for="colNullable" class="checkbox-label">Nullable</label>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <div class="step-nav justify-content-between mt-4">
+      <button class="btn btn-secondary" (click)="prevStep()">← Back</button>
+      <button class="btn btn-primary" (click)="nextStep()" [disabled]="!canProceedFromStep2()">
+        Review & Execute →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================
+       STEP 3: Execute
+       ======================== -->
+  <div *ngIf="currentStep === 3" class="step-content animate-fade-in">
+    <section class="glass-card">
+      <h2 class="panel-title">
+        <span class="step-icon">🚀</span> Execute on {{ dbTypeLabel }}
+      </h2>
+
+      <!-- Operation Summary -->
+      <div class="summary-box mb-4">
+        <p><strong>Engine:</strong> {{ dbTypeLabel }}</p>
+        <p><strong>Action:</strong>
+          {{ selectedAction === 'DATABASE' ? 'Create Database'
+            : selectedAction === 'SCHEMA' ? 'Create Schema'
+            : selectedAction === 'TABLE' ? 'Create Table' : 'Add Column' }}
+        </p>
+        <p *ngIf="selectedAction === 'DATABASE'"><strong>Database:</strong> {{ newDatabaseName }}</p>
+        <p *ngIf="selectedAction === 'SCHEMA'"><strong>Schema:</strong> {{ newSchemaName }}</p>
+        <p *ngIf="selectedAction === 'TABLE'">
+          <strong>Target:</strong>
+          {{ isPostgres() ? connection.schemaName + '.' : '' }}{{ connection.database }}.{{ tableName }}
+        </p>
+        <p *ngIf="selectedAction === 'COLUMN'">
+          <strong>Target:</strong>
+          {{ isPostgres() ? connection.schemaName + '.' : '' }}{{ selectedTableForColumn }}
+        </p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons d-flex gap-2 mb-4">
+        <button
+          *ngIf="selectedAction === 'TABLE' || selectedAction === 'COLUMN'"
+          class="btn btn-secondary"
+          (click)="previewDdl()"
+          [disabled]="isPreviewing || isExecuting">
+          <span *ngIf="isPreviewing" class="spinner mr-1"></span>
+          {{ isPreviewing ? 'Generating...' : 'Preview DDL' }}
+        </button>
+        <button class="btn btn-primary" (click)="executeOperation()" [disabled]="isExecuting">
+          <span *ngIf="isExecuting" class="spinner mr-1"></span>
+          {{ isExecuting ? 'Executing...' : 'Execute Now' }}
+        </button>
+      </div>
+
+      <!-- Status -->
+      <div *ngIf="statusMessage" class="status-banner mb-3"
+           [class.success]="statusType === 'SUCCESS'"
+           [class.error]="statusType === 'ERROR'">
+        {{ statusMessage }}
+      </div>
+
+      <!-- DDL Preview -->
+      <div *ngIf="ddlPreview" class="ddl-preview">
+        <h4 class="sub-title mb-2">Generated DDL</h4>
+        <pre class="ddl-code">{{ ddlPreview }}</pre>
+      </div>
+    </section>
+
+    <div class="step-nav justify-content-between mt-4">
+      <button class="btn btn-secondary" (click)="prevStep()">← Back</button>
+      <button class="btn btn-secondary" (click)="resetDesigner()">Start Over</button>
+    </div>
+  </div>
+
+</div>

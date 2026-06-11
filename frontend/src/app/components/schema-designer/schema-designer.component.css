@@ -1,0 +1,163 @@
+/* =========================================
+   SCHEMA DESIGNER LAYOUT
+   ========================================= */
+.designer-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 3.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.designer-header {
+  padding: 1.35rem 2.5rem;
+}
+
+/* =========================================
+   ACTION CARDS (Step 2)
+   ========================================= */
+.action-cards {
+  width: 100%;
+}
+
+.grid-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.action-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.35rem 1.25rem;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  color: inherit;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.action-card:hover {
+  border-color: hsl(var(--primary));
+  background: var(--primary-glow);
+  transform: translateY(-2px);
+}
+
+.action-card.selected {
+  border-color: hsl(var(--primary));
+  background: var(--primary-glow);
+  box-shadow: 0 0 12px var(--primary-glow);
+}
+
+.action-icon {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.action-card h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: hsl(var(--text-primary));
+  margin: 0;
+}
+
+.action-card p {
+  font-size: 0.82rem;
+  color: hsl(var(--text-muted));
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* =========================================
+   COLUMNS EDITOR
+   ========================================= */
+.columns-editor {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.column-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.column-row .col-name  { flex: 2; }
+.column-row .col-type  { flex: 2; }
+.column-row .col-null  { flex: 0 0 60px; justify-content: center; }
+.column-row .col-action { flex: 0 0 40px; }
+
+.header-row {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: hsl(var(--text-muted));
+  font-weight: 700;
+  padding: 0 0 0.5rem 0;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 0.75rem;
+}
+
+/* =========================================
+   EXISTING COLUMNS DISPLAY
+   ========================================= */
+.existing-columns {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+}
+
+.column-tags {
+  max-height: 130px;
+  overflow-y: auto;
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+@media (max-width: 992px) {
+  .grid-cols-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .grid-cols-3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .designer-header {
+    padding: 1.25rem 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .designer-container {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+
+  .action-cards {
+    grid-template-columns: 1fr !important;
+  }
+
+  .column-row {
+    flex-wrap: wrap;
+  }
+
+  .column-row .col-name,
+  .column-row .col-type {
+    flex: 1 1 calc(50% - 0.25rem);
+  }
+
+  .column-row .col-null {
+    flex: 0 0 auto;
+  }
+}

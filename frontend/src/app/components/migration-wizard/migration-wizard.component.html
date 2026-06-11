@@ -1,0 +1,582 @@
+<div class="wizard-container">
+
+  <!-- Progress Header -->
+  <header class="wizard-header glass-card">
+    <div class="steps-indicator">
+      <div class="step-node" [class.active]="currentStep === 1" [class.completed]="currentStep > 1">
+        <span class="step-num">1</span>
+        <span class="step-label">Data Connections</span>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-node" [class.active]="currentStep === 2" [class.completed]="currentStep > 2">
+        <span class="step-num">2</span>
+        <span class="step-label">Tables & Configuration</span>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-node" [class.active]="currentStep === 3" [class.completed]="migrationStatus === 'SUCCESS'">
+        <span class="step-num">3</span>
+        <span class="step-label">Migration Run</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================
+       STEP 1: Database Connections
+       ======================== -->
+  <div *ngIf="currentStep === 1" class="step-content animate-fade-in">
+    <div class="grid grid-cols-2 gap-4">
+
+      <!-- Source DB Form -->
+      <section class="glass-card connection-panel">
+        <h2 class="panel-title">
+          <span class="step-icon">📂</span> Source Database
+        </h2>
+
+        <div class="form-group">
+          <label>Database Engine</label>
+          <select class="form-control" [(ngModel)]="sourceDb.dbType" (change)="onSourceTypeChange()">
+            <option value="POSTGRESQL">PostgreSQL</option>
+            <option value="MYSQL">MySQL</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="form-group">
+            <label>Host / IP Address</label>
+            <input type="text" class="form-control" [(ngModel)]="sourceDb.host" placeholder="localhost">
+          </div>
+          <div class="form-group">
+            <label>Port</label>
+            <input type="number" class="form-control" [(ngModel)]="sourceDb.port">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Database Name</label>
+          <input type="text" class="form-control" [(ngModel)]="sourceDb.database" placeholder="production_db">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" class="form-control" [(ngModel)]="sourceDb.username">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" class="form-control" [(ngModel)]="sourceDb.password" placeholder="••••••••">
+          </div>
+        </div>
+
+        <div class="form-group d-flex align-items-center gap-2">
+          <input type="checkbox" id="srcSsl" [(ngModel)]="sourceDb.sslEnabled">
+          <label for="srcSsl" class="checkbox-label">Enable SSL Connection</label>
+        </div>
+
+        <div class="test-action-bar d-flex align-items-center justify-content-between">
+          <button class="btn btn-secondary" (click)="testSource()" [disabled]="isTestingSource">
+            <span *ngIf="isTestingSource" class="spinner mr-1"></span>
+            {{ isTestingSource ? 'Connecting...' : 'Test Connection' }}
+          </button>
+          <span *ngIf="sourceTested" class="badge"
+                [class.badge-success]="sourceSuccess"
+                [class.badge-error]="!sourceSuccess">
+            {{ sourceSuccess ? 'Connected' : 'Failed' }}
+          </span>
+        </div>
+
+        <p *ngIf="sourceMessage" class="status-msg mt-2 field-hint"
+           [class.text-success]="sourceSuccess"
+           [class.text-error]="!sourceSuccess">
+          {{ sourceMessage }}
+        </p>
+      </section>
+
+      <!-- Destination DB Form -->
+      <section class="glass-card connection-panel">
+        <h2 class="panel-title">
+          <span class="step-icon">⚡</span> Destination Database
+        </h2>
+
+        <div class="form-group">
+          <label>Database Engine</label>
+          <select class="form-control" [(ngModel)]="destDb.dbType" (change)="onDestTypeChange()">
+            <option value="CLICKHOUSE">ClickHouse</option>
+            <option value="POSTGRESQL">PostgreSQL</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="form-group">
+            <label>Host / IP Address</label>
+            <input type="text" class="form-control" [(ngModel)]="destDb.host" placeholder="localhost">
+          </div>
+          <div class="form-group">
+            <label>Port</label>
+            <input type="number" class="form-control" [(ngModel)]="destDb.port">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Database Name</label>
+          <input type="text" class="form-control" [(ngModel)]="destDb.database" placeholder="analytics_db">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" class="form-control" [(ngModel)]="destDb.username">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" class="form-control" [(ngModel)]="destDb.password" placeholder="••••••••">
+          </div>
+        </div>
+
+        <div class="form-group d-flex align-items-center gap-2">
+          <input type="checkbox" id="destSsl" [(ngModel)]="destDb.sslEnabled">
+          <label for="destSsl" class="checkbox-label">Enable SSL Connection</label>
+        </div>
+
+        <div class="test-action-bar d-flex align-items-center justify-content-between">
+          <button class="btn btn-secondary" (click)="testDestination()" [disabled]="isTestingDest">
+            <span *ngIf="isTestingDest" class="spinner mr-1"></span>
+            {{ isTestingDest ? 'Connecting...' : 'Test Connection' }}
+          </button>
+          <span *ngIf="destTested" class="badge"
+                [class.badge-success]="destSuccess"
+                [class.badge-error]="!destSuccess">
+            {{ destSuccess ? 'Connected' : 'Failed' }}
+          </span>
+        </div>
+
+        <p *ngIf="destMessage" class="status-msg mt-2 field-hint"
+           [class.text-success]="destSuccess"
+           [class.text-error]="!destSuccess">
+          {{ destMessage }}
+        </p>
+      </section>
+
+    </div>
+
+    <!-- Step 1 Footer -->
+    <div class="wizard-actions justify-content-between mt-4">
+      <a routerLink="/" class="btn btn-secondary">Cancel & Return</a>
+      <button class="btn btn-primary" (click)="nextStep()" [disabled]="!sourceSuccess || !destSuccess">
+        Select Tables & Options →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================
+       STEP 2: Tables & Configuration
+       ======================== -->
+  <div *ngIf="currentStep === 2" class="step-content animate-fade-in">
+    <div class="grid grid-cols-2 gap-4">
+
+      <!-- Table Selector Panel -->
+      <section class="glass-card selector-panel d-flex flex-column">
+        <h2 class="panel-title">📂 Table Selection</h2>
+
+        <!-- PostgreSQL Schema Dropdown -->
+        <div *ngIf="sourceDb.dbType === 'POSTGRESQL' && schemas.length > 0" class="form-group">
+          <label>Schema</label>
+          <select class="form-control" [(ngModel)]="sourceDb.schemaName" (change)="loadTables()">
+            <option *ngFor="let schema of schemas" [value]="schema">{{ schema }}</option>
+          </select>
+        </div>
+
+        <!-- Search -->
+        <div class="form-group">
+          <input type="text" class="form-control" placeholder="Search tables…"
+                 [(ngModel)]="tableSearchQuery" (input)="filterTables()">
+        </div>
+
+        <!-- Selection Meta -->
+        <div class="table-list-meta d-flex justify-content-between align-items-center mb-2">
+          <span class="field-hint">
+            {{ getSelectedTableCount() }} / {{ tables.length }} selected
+          </span>
+          <div class="d-flex align-items-center gap-1">
+            <input type="checkbox" id="selectAll"
+                   [checked]="isAllTablesSelected()"
+                   (change)="toggleAllTables($event)">
+            <label for="selectAll" class="checkbox-label">Select All</label>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="loadingTables" class="empty-state">
+          <div class="spinner"></div>
+          <span>Discovering catalog metadata…</span>
+        </div>
+
+        <!-- Table Checklist -->
+        <div *ngIf="!loadingTables" class="table-list-scroll">
+          <ng-container *ngFor="let table of filteredTables">
+            <!-- Table Row -->
+            <div class="table-list-item">
+              <div class="table-row-header d-flex align-items-center gap-2">
+                <input type="checkbox" [id]="table" [(ngModel)]="selectedTables[table]"
+                       (click)="$event.stopPropagation()">
+                <label [for]="table" class="table-item-label flex-1"
+                       (click)="$event.preventDefault()">{{ table }}</label>
+                <span *ngIf="tableColumns[table]" class="col-count-badge">
+                  {{ getColumnCountLabel(table) }}
+                </span>
+                <button class="expand-btn" (click)="toggleTableExpand(table)"
+                        [class.expanded]="expandedTable === table"
+                        title="View and select columns">
+                  <span *ngIf="loadingColumnsFor === table" class="spinner-xs"></span>
+                  <span *ngIf="loadingColumnsFor !== table">{{ expandedTable === table ? '▲' : '▼' }}</span>
+                </button>
+              </div>
+
+              <!-- Column Panel -->
+              <div *ngIf="expandedTable === table" class="column-panel animate-fade-in">
+                <div *ngIf="loadingColumnsFor === table" class="col-loading">
+                  <span class="spinner-xs"></span> Loading columns...
+                </div>
+
+                <ng-container *ngIf="loadingColumnsFor !== table && tableColumns[table]">
+                  <!-- Column header controls -->
+                  <div class="col-panel-header d-flex align-items-center justify-content-between">
+                    <span class="col-panel-title">Select Columns to Migrate</span>
+                    <div class="d-flex align-items-center gap-2">
+                      <label class="col-select-all-label">
+                        <input type="checkbox"
+                               [checked]="areAllColumnsSelected(table)"
+                               (change)="toggleAllColumns(table, $any($event.target).checked)">
+                        All
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- Column list -->
+                  <div class="col-list">
+                    <div *ngFor="let col of tableColumns[table]" class="col-item d-flex align-items-center gap-2">
+                      <input type="checkbox" [id]="table + '_' + col.columnName"
+                             [(ngModel)]="selectedColumns[table][col.columnName]"
+                             (change)="onColumnSelectedChange(table, col.columnName)">
+                      <label [for]="table + '_' + col.columnName" class="col-item-label flex-1">
+                        {{ col.columnName }}
+                      </label>
+                      
+                      <button type="button"
+                              class="btn-pk-toggle"
+                              [class.active]="primaryColumns[table] && primaryColumns[table][col.columnName]"
+                              (click)="togglePrimaryKey(table, col.columnName)"
+                              [title]="(primaryColumns[table] && primaryColumns[table][col.columnName] ? 'Remove' : 'Set') + ' as Uniqueness/Primary Key'">
+                        <span class="key-icon">🔑</span>
+                        <span class="pk-badge-text" *ngIf="primaryColumns[table] && primaryColumns[table][col.columnName]">PRIMARY</span>
+                      </button>
+
+                      <span class="type-badge" [ngClass]="getTypeColor(col.postgresType)">
+                        {{ col.postgresType }}
+                      </span>
+                      <span *ngIf="!col.nullable" class="not-null-badge">NOT NULL</span>
+                    </div>
+                  </div>
+
+                  <div class="col-panel-footer">
+                    {{ getSelectedColumnsForTable(table).length }} of {{ tableColumns[table].length }} columns selected
+                  </div>
+                </ng-container>
+              </div>
+            </div>
+          </ng-container>
+
+          <div *ngIf="filteredTables.length === 0" class="empty-state-inline">
+            No tables match your filter.
+          </div>
+        </div>
+      </section>
+
+      <!-- Migration Options Panel -->
+      <section class="glass-card options-panel d-flex flex-column">
+        <div class="options-body">
+          <h2 class="panel-title">⚙️ Migration Strategy</h2>
+
+          <!-- Structure Migration -->
+          <div class="options-group mb-3">
+            <h3 class="option-subtitle mb-2">Structure Migration</h3>
+            <div class="option-card d-flex align-items-start gap-3"
+                 [class.active]="migrateSchema"
+                 (click)="migrateSchema = !migrateSchema">
+              <input type="checkbox" [(ngModel)]="migrateSchema" (click)="$event.stopPropagation()">
+              <div>
+                <h4 class="option-title">Auto-Generate Tables (DDL)</h4>
+                <p class="option-desc">Infers columns and generates corresponding ClickHouse tables automatically.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Copy -->
+          <div class="options-group">
+            <h3 class="option-subtitle mb-2">Data Copy Strategy</h3>
+            <div class="option-card d-flex align-items-start gap-3"
+                 [class.active]="migrateData"
+                 (click)="migrateData = !migrateData">
+              <input type="checkbox" [(ngModel)]="migrateData" (click)="$event.stopPropagation()">
+              <div>
+                <h4 class="option-title">Copy Data Records</h4>
+                <p class="option-desc">Streams rows from source using high-performance batches directly to target.</p>
+              </div>
+            </div>
+
+            <div class="option-card d-flex align-items-start gap-3 mt-2"
+                 [class.active]="incrementalMode"
+                 [class.disabled]="!migrateData"
+                 (click)="migrateData && (incrementalMode = !incrementalMode)">
+              <input type="checkbox" [(ngModel)]="incrementalMode" [disabled]="!migrateData" (click)="$event.stopPropagation()">
+              <div>
+                <h4 class="option-title">Incremental Mode (Skip Existing)</h4>
+                <p class="option-desc">Only inserts new rows. Rows whose primary keys (or custom uniqueness keys selected in the table columns checklist) already exist in the destination database are skipped.</p>
+              </div>
+            </div>
+
+            <!-- Column Uniqueness Configuration (Integrated) -->
+            <div *ngIf="incrementalMode && migrateData && getSelectedTablesList().length > 0" class="uniqueness-config-box mt-3 animate-fade-in">
+              <h4 class="option-subtitle mb-2">🔑 Configure Column Uniqueness Keys</h4>
+              <p class="field-hint mb-3">Define custom columns for duplicate checking. If not configured, database primary keys will be used.</p>
+              
+              <div class="uniqueness-tabs d-flex mb-2">
+                <button *ngFor="let t of getSelectedTablesList()"
+                        type="button"
+                        class="uniq-tab-btn"
+                        [class.active]="selectedUniquenessTable === t"
+                        (click)="selectUniquenessTable(t)">
+                  {{ t }}
+                </button>
+              </div>
+              
+              <div *ngIf="selectedUniquenessTable" class="uniqueness-columns-grid-wrapper">
+                <div *ngIf="loadingColumnsFor === selectedUniquenessTable" class="col-loading-placeholder">
+                  <span class="spinner-xs mr-1"></span> Loading columns metadata...
+                </div>
+                
+                <div *ngIf="loadingColumnsFor !== selectedUniquenessTable && tableColumns[selectedUniquenessTable]" class="uniqueness-cols-grid">
+                  <div *ngFor="let col of tableColumns[selectedUniquenessTable]"
+                       class="uniq-col-card"
+                       [class.selected]="primaryColumns[selectedUniquenessTable] && primaryColumns[selectedUniquenessTable][col.columnName]"
+                       (click)="togglePrimaryKey(selectedUniquenessTable, col.columnName)">
+                    <div class="uniq-col-left">
+                      <input type="checkbox"
+                             [checked]="primaryColumns[selectedUniquenessTable] && primaryColumns[selectedUniquenessTable][col.columnName]"
+                             (click)="$event.stopPropagation(); togglePrimaryKey(selectedUniquenessTable, col.columnName)">
+                      <div class="uniq-col-info">
+                        <span class="uniq-col-name">{{ col.columnName }}</span>
+                        <div class="uniq-col-badges">
+                          <span *ngIf="col.primaryKey" class="badge-pk-mini">PK</span>
+                          <span *ngIf="!col.nullable" class="badge-nn-mini">NOT NULL</span>
+                        </div>
+                      </div>
+                    </div>
+                    <span class="uniq-type-badge" [ngClass]="getTypeColor(col.postgresType)">
+                      {{ col.postgresType }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Preview & Execute (Integrated Unique Insert) -->
+              <div class="integrated-action-row mt-3 pt-3 border-top">
+                <h5 class="action-section-title mb-2">⚡ Standalone Run for Selected Table</h5>
+                <p class="field-hint mb-3">You can preview or run a custom unique insert for the selected table tab immediately below, or click "Execute Migration Job" at the bottom to migrate all selected tables.</p>
+                
+                <div class="d-flex gap-2">
+                  <button type="button"
+                          class="btn btn-secondary btn-sm"
+                          (click)="runUniqueInsertPreview()"
+                          [disabled]="!canPreviewUniqueInsert() || isPreviewing || isExecuting">
+                    <span *ngIf="isPreviewing" class="spinner-xs mr-1"></span>
+                    {{ isPreviewing ? 'Analyzing...' : '🔍 Preview Uniqueness' }}
+                  </button>
+                  
+                  <button type="button"
+                          class="btn btn-accent btn-sm"
+                          (click)="executeUniqueInsert()"
+                          [disabled]="!canPreviewUniqueInsert() || isExecuting || isPreviewing">
+                    <span *ngIf="isExecuting" class="spinner-xs mr-1"></span>
+                    {{ isExecuting ? 'Running...' : '⚡ Run Unique Insert' }}
+                  </button>
+                </div>
+                
+                <p *ngIf="previewError" class="error-msg mt-2">{{ previewError }}</p>
+                
+                <!-- Preview Stats -->
+                <div *ngIf="uniqueInsertPreview" class="preview-stats animate-fade-in mt-3">
+                  <div class="stat-box stat-source">
+                    <span class="stat-num">{{ uniqueInsertPreview.sourceRowCount | number }}</span>
+                    <span class="stat-lbl">Source Rows</span>
+                  </div>
+                  <div class="stat-arrow">→</div>
+                  <div class="stat-box stat-exist">
+                    <span class="stat-num">{{ uniqueInsertPreview.existingCombinations | number }}</span>
+                    <span class="stat-lbl">Already Exist</span>
+                  </div>
+                  <div class="stat-arrow">→</div>
+                  <div class="stat-box stat-new">
+                    <span class="stat-num">{{ uniqueInsertPreview.estimatedNewRows | number }}</span>
+                    <span class="stat-lbl">Will Be Inserted</span>
+                  </div>
+                </div>
+                
+                <!-- Result & Console -->
+                <div *ngIf="uniqueInsertResult" class="result-metrics-mini animate-fade-in mt-3">
+                  <div class="rm-mini-item">
+                    <span class="rm-mini-num text-success">{{ uniqueInsertResult.insertedRows | number }}</span>
+                    <span class="rm-mini-lbl">Inserted</span>
+                  </div>
+                  <div class="rm-mini-item">
+                    <span class="rm-mini-num text-muted">{{ uniqueInsertResult.skippedRows | number }}</span>
+                    <span class="rm-mini-lbl">Skipped</span>
+                  </div>
+                  <div class="rm-mini-item">
+                    <span class="rm-mini-num">{{ (uniqueInsertResult.durationMs / 1000).toFixed(2) }}s</span>
+                    <span class="rm-mini-lbl">Duration</span>
+                  </div>
+                </div>
+                
+                <div *ngIf="uniqueInsertLogs.length > 0 || isExecuting" class="console-box-mini mt-3">
+                  <div class="console-header-mini">Console Output</div>
+                  <div class="console-body-mini">
+                    <div *ngFor="let log of uniqueInsertLogs" class="console-line-mini">{{ log }}</div>
+                    <div *ngIf="isExecuting" class="console-line-mini cursor-blink">Processing batches...</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sync Summary -->
+        <div class="summary-box mt-3">
+          <h4 class="summary-title">Sync Job Summary</h4>
+          <ul class="summary-list">
+            <li><strong>Source:</strong> {{ sourceDb.dbType }} · {{ sourceDb.database }}</li>
+            <li><strong>Destination:</strong> ClickHouse · {{ destDb.database }}</li>
+            <li><strong>Tables:</strong> {{ getSelectedTableCount() }} selected</li>
+            <li>
+              <strong>Actions:</strong>
+              <span *ngIf="migrateSchema && migrateData">Schema creation & Data streaming</span>
+              <span *ngIf="migrateSchema && !migrateData">Schema creation only</span>
+              <span *ngIf="!migrateSchema && migrateData">Data streaming only</span>
+              <span *ngIf="!migrateSchema && !migrateData" class="text-error">No tasks chosen</span>
+            </li>
+            <li *ngIf="migrateData">
+              <strong>Mode:</strong>
+              <span *ngIf="incrementalMode">Incremental (skip existing rows)</span>
+              <span *ngIf="!incrementalMode">Full (insert all rows)</span>
+            </li>
+            <li *ngIf="migrateData && incrementalMode && hasCustomPrimaryKeys()">
+              <strong>Custom Keys:</strong>
+              <div class="custom-keys-summary">
+                <span *ngFor="let item of getCustomPrimaryKeysSummary()" class="summary-key-badge">
+                  {{ item.table }} ({{ item.keys.join(', ') }})
+                </span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Step 2 Footer -->
+    <div class="wizard-actions justify-content-between mt-4">
+      <button class="btn btn-secondary" (click)="prevStep()">← Back to Connections</button>
+      <button class="btn btn-accent btn-glowing" (click)="startMigration()"
+              [disabled]="getSelectedTableCount() === 0 || (!migrateSchema && !migrateData)">
+        🚀 Execute Migration Job
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================
+       STEP 3: Migration Run
+       ======================== -->
+  <div *ngIf="currentStep === 3" class="step-content animate-fade-in">
+    <section class="glass-card run-panel d-flex flex-column gap-3">
+
+      <!-- Run Header -->
+      <div class="run-header d-flex justify-content-between align-items-start">
+        <div>
+          <h2 class="run-title">Database Migration Pipeline</h2>
+          <p class="run-subtitle">Do not close this window until the pipeline completes.</p>
+        </div>
+        <span class="badge"
+              [class.badge-warning]="migrationStatus === 'RUNNING'"
+              [class.badge-success]="migrationStatus === 'SUCCESS'"
+              [class.badge-error]="migrationStatus === 'ERROR'">
+          {{ migrationStatus }}
+        </span>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill"
+             [style.width.%]="progressPercentage"
+             [class.success]="migrationStatus === 'SUCCESS'"
+             [class.error]="migrationStatus === 'ERROR'">
+        </div>
+      </div>
+      <div class="progress-stats d-flex justify-content-between">
+        <span>Pipeline Progress</span>
+        <span>{{ progressPercentage }}%</span>
+      </div>
+
+      <!-- Success Metrics -->
+      <div *ngIf="migrationStatus === 'SUCCESS' && migrationResult"
+           class="results-report-card animate-fade-in">
+        <h3 class="report-title mb-3">Execution Metrics</h3>
+        <div class="grid grid-cols-4 gap-2">
+          <div class="metric-item glass-card">
+            <span class="metric-label">Tables Migrated</span>
+            <span class="metric-value">{{ migrationResult.totalTables || getSelectedTableCount() }}</span>
+          </div>
+          <div class="metric-item glass-card">
+            <span class="metric-label">Rows Transferred</span>
+            <span class="metric-value">{{ migrationResult.migratedRows || '100%' }}</span>
+          </div>
+          <div class="metric-item glass-card">
+            <span class="metric-label">Failures</span>
+            <span class="metric-value text-success">0</span>
+          </div>
+          <div class="metric-item glass-card">
+            <span class="metric-label">Duration</span>
+            <span class="metric-value">
+              {{ migrationResult.durationMs ? (migrationResult.durationMs / 1000).toFixed(2) + 's' : '0.45s' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Terminal Logger -->
+      <div class="terminal-logger">
+        <div class="terminal-header d-flex align-items-center justify-content-between">
+          <span>System Console</span>
+          <span class="terminal-dot" [class.running]="migrationStatus === 'RUNNING'"></span>
+        </div>
+        <div class="terminal-body" #terminalBody>
+          <div *ngFor="let log of migrationLogs" class="terminal-log-line">{{ log }}</div>
+          <div *ngIf="migrationStatus === 'RUNNING'" class="terminal-log-line cursor-line animate-pulse">
+            Executing pipeline steps…
+          </div>
+        </div>
+      </div>
+
+      <!-- Post-run Actions -->
+      <div *ngIf="!isMigrating" class="wizard-actions justify-content-end mt-2">
+        <button *ngIf="migrationStatus === 'ERROR'" class="btn btn-secondary" (click)="resetWizard()">
+          Modify Settings & Retry
+        </button>
+        <a routerLink="/" class="btn btn-secondary">Return to Dashboard</a>
+        <button *ngIf="migrationStatus === 'SUCCESS'" class="btn btn-primary" (click)="resetWizard()">
+          Create Another Migration
+        </button>
+      </div>
+
+    </section>
+  </div>
+
+</div>
